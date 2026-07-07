@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国象棋 · 楚河汉界</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #2c1810 0%, #4a2c1a 50%, #2c1810 100%);
+    color: #f0e0c0;
+    overflow-x: hidden;
+  }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px;
+  }
+
+  /* 顶部标题 */
+  .header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #ffd97a;
+    letter-spacing: 8px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 20px rgba(255,180,80,0.3);
+    margin-bottom: 4px;
+  }
+  .header .subtitle {
+    font-size: 13px;
+    color: #b89860;
+    letter-spacing: 4px;
+  }
+
+  /* 主容器 */
+  .game-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  /* 棋盘区域 */
+  .board-wrapper {
+    background: linear-gradient(145deg, #e8c98a 0%, #d4a85a 100%);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow:
+      0 12px 40px rgba(0,0,0,0.5),
+      0 0 0 3px #5c3a1e,
+      0 0 0 6px #8b5a2b,
+      inset 0 0 30px rgba(120,70,20,0.2);
+    position: relative;
+  }
+  #chessCanvas {
+    display: block;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* 侧边面板 */
+  .sidebar {
+    width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel {
+    background: rgba(20,12,6,0.7);
+    border: 1px solid #6b4423;
+    border-radius: 10px;
+    padding: 14px;
+    backdrop-filter: blur(4px);
+  }
+  .panel-title {
+    font-size: 13px;
+    color: #ffd97a;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #5c3a1e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title::before {
+    content: "◆";
+    color: #c8862c;
+  }
+
+  /* 模式选择 */
+  .mode-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mode-btn {
+    background: linear-gradient(145deg, #4a2c1a, #2c1810);
+    border: 1px solid #6b4423;
+    color: #e0c890;
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: inherit;
+  }
+  .mode-btn:hover {
+    border-color: #ffd97a;
+    color: #ffd97a;
+    transform: translateX(2px);
+  }
+  .mode-btn.active {
+    background: linear-gradient(145deg, #8b5a2b, #5c3a1e);
+    border-color: #ffd97a;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255,180,80,0.3);
+  }
+  .mode-btn .desc {
+    display: block;
+    font-size: 11px;
+    color: #9a7a4a;
+    margin-top: 3px;
+    font-weight: normal;
+  }
+  .mode-btn.active .desc { color: #e0c890; }
+
+  /* 难度选择 */
+  .difficulty-row {
+    display: flex;
+    gap: 6px;
+  }
+  .diff-btn {
+    flex: 1;
+    background: rgba(40,24,12,0.6);
+    border: 1px solid #5c3a1e;
+    color: #b89860;
+    padding: 7px 4px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .diff-btn:hover { border-color: #c8862c; color: #ffd97a; }
+  .diff-btn.active {
+    background: linear-gradient(145deg, #8b5a2b, #5c3a1e);
+    color: #fff;
+    border-color: #ffd97a;
+  }
+
+  /* 状态显示 */
+  .status-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+  }
+  .turn-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+  .turn-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .turn-dot.red { background: #d63030; color: #d63030; }
+  .turn-dot.black { background: #2a2a2a; color: #888; box-shadow: 0 0 8px #555; }
+  .status-msg {
+    font-size: 12px;
+    color: #b89860;
+    min-height: 16px;
+  }
+  .status-msg.warn { color: #ff9a3c; }
+  .status-msg.thinking {
+    color: #ffd97a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .thinking-dots span {
+    display: inline-block;
+    animation: blink 1.4s infinite;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink {
+    0%, 60%, 100% { opacity: 0.3; }
+    30% { opacity: 1; }
+  }
+
+  /* 控制按钮 */
+  .control-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    background: linear-gradient(145deg, #5c3a1e, #3a2410);
+    border: 1px solid #8b5a2b;
+    color: #e0c890;
+    padding: 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .ctrl-btn:hover:not(:disabled) {
+    background: linear-gradient(145deg, #8b5a2b, #5c3a1e);
+    color: #fff;
+    border-color: #ffd97a;
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* 走棋记录 */
+  .move-log {
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .move-log::-webkit-scrollbar { width: 6px; }
+  .move-log::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+  .move-log::-webkit-scrollbar-thumb { background: #6b4423; border-radius: 3px; }
+  .move-entry {
+    display: flex;
+    gap: 8px;
+    padding: 3px 4px;
+    border-radius: 3px;
+  }
+  .move-entry:nth-child(odd) { background: rgba(255,255,255,0.03); }
+  .move-num { color: #8a6a3a; min-width: 28px; }
+  .move-side { min-width: 24px; font-weight: bold; }
+  .move-side.red { color: #ff6b6b; }
+  .move-side.black { color: #ddd; }
+  .move-text { color: #e0c890; flex: 1; }
+  .empty-log { color: #6a5a3a; text-align: center; padding: 20px 0; font-size: 12px; }
+
+  /* 被吃棋子 */
+  .captured {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 30px;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .cap-piece {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+    opacity: 0.85;
+  }
+  .cap-piece.red {
+    background: radial-gradient(circle at 30% 30%, #f5d8b0, #e8c98a);
+    color: #c02020;
+    border: 1.5px solid #c02020;
+  }
+  .cap-piece.black {
+    background: radial-gradient(circle at 30% 30%, #f5d8b0, #e8c98a);
+    color: #1a1a1a;
+    border: 1.5px solid #1a1a1a;
+  }
+
+  /* 游戏结束遮罩 */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+  .overlay.show { display: flex; }
+  .result-box {
+    background: linear-gradient(145deg, #4a2c1a, #2c1810);
+    border: 2px solid #ffd97a;
+    border-radius: 16px;
+    padding: 36px 48px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(255,180,80,0.4);
+    animation: pop 0.4s ease;
+  }
+  @keyframes pop {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .result-box .crown { font-size: 48px; margin-bottom: 12px; }
+  .result-box h2 {
+    font-size: 28px;
+    color: #ffd97a;
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+  .result-box p {
+    color: #b89860;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  .result-box button {
+    background: linear-gradient(145deg, #c8862c, #8b5a2b);
+    border: none;
+    color: #fff;
+    padding: 10px 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .result-box button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255,180,80,0.4);
+  }
+
+  @media (max-width: 880px) {
+    .game-container { flex-direction: column; align-items: center; }
+    .sidebar { width: 100%; max-width: 560px; }
+    .header h1 { font-size: 26px; letter-spacing: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>楚 河 汉 界</h1>
+  <div class="subtitle">中 国 象 棋</div>
+</div>
+
+<div class="game-container">
+  <!-- 棋盘 -->
+  <div class="board-wrapper">
+    <canvas id="chessCanvas"></canvas>
+  </div>
+
+  <!-- 侧边面板 -->
+  <div class="sidebar">
+    <!-- 模式选择 -->
+    <div class="panel">
+      <div class="panel-title">对战模式</div>
+      <div class="mode-buttons">
+        <button class="mode-btn active" data-mode="pve">
+          <span>人机对战</span>
+          <span class="desc">与电脑AI对弈，执红先行</span>
+        </button>
+        <button class="mode-btn" data-mode="pvp">
+          <span>双人对战</span>
+          <span class="desc">两人同屏对弈，红方先行</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- AI 难度 -->
+    <div class="panel" id="diffPanel">
+      <div class="panel-title">AI 难度</div>
+      <div class="difficulty-row">
+        <button class="diff-btn" data-depth="2">入门</button>
+        <button class="diff-btn active" data-depth="3">普通</button>
+        <button class="diff-btn" data-depth="4">困难</button>
+      </div>
+    </div>
+
+    <!-- 状态 -->
+    <div class="panel">
+      <div class="panel-title">对局状态</div>
+      <div class="status-box">
+        <div class="turn-indicator">
+          <span class="turn-dot red" id="turnDot"></span>
+          <span id="turnText">红方走棋</span>
+        </div>
+        <div class="status-msg" id="statusMsg">请选择您的棋子</div>
+      </div>
+    </div>
+
+    <!-- 控制 -->
+    <div class="panel">
+      <div class="panel-title">操作</div>
+      <div class="control-buttons">
+        <button class="ctrl-btn" id="undoBtn">悔棋</button>
+        <button class="ctrl-btn" id="restartBtn">重新开局</button>
+      </div>
+    </div>
+
+    <!-- 被吃棋子 -->
+    <div class="panel">
+      <div class="panel-title">俘获棋子</div>
+      <div style="font-size:11px;color:#9a7a4a;margin-bottom:6px;">黑方损失</div>
+      <div class="captured" id="capturedBlack"></div>
+      <div style="font-size:11px;color:#9a7a4a;margin:8px 0 6px;">红方损失</div>
+      <div class="captured" id="capturedRed"></div>
+    </div>
+
+    <!-- 走棋记录 -->
+    <div class="panel">
+      <div class="panel-title">棋谱</div>
+      <div class="move-log" id="moveLog">
+        <div class="empty-log">暂无走棋记录</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 结束遮罩 -->
+<div class="overlay" id="overlay">
+  <div class="result-box">
+    <div class="crown" id="resultCrown">♛</div>
+    <h2 id="resultTitle">红方胜</h2>
+    <p id="resultDesc">恭喜获胜！</p>
+    <button id="resultRestart">再来一局</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
